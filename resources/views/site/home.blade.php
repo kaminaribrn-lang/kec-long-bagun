@@ -4,6 +4,13 @@
     $heroFoto = Situs::berkas($site->hero_image);
     $utama = $layanans->first();
     $beritaUtama = $berita->first();
+    // Judul besar dari Identitas Website: kata pertama di baris pertama, sisanya di baris kedua (beraksen).
+    // Tanda | menentukan sendiri titik pisahnya, mis. "Kecamatan Long Bagun|Mahakam Ulu".
+    $judulBesar = trim((string) ($site->welcome_title ?: 'Kecamatan Long Bagun'));
+    $pisah = Str::contains($judulBesar, '|') ? '|' : ' ';
+    $judulAwal = Str::contains($judulBesar, $pisah) ? trim(Str::before($judulBesar, $pisah)) : '';
+    $judulAkhir = Str::contains($judulBesar, $pisah) ? trim(Str::after($judulBesar, $pisah)) : $judulBesar;
+    $sumberData = Situs::teks('hero_sumber_data');
 @endphp
 
 @section('isi')
@@ -15,12 +22,12 @@
         <div class="in">
             <div class="hgrid">
                 <div>
-                    <span class="pill anim"><i></i>Portal resmi · Hulu Sungai Mahakam</span>
-                    <h1 class="anim d2">Kecamatan<em>Long Bagun</em></h1>
+                    <span class="pill anim"><i></i>{{ Situs::teks('hero_label') }}</span>
+                    <h1 class="anim d2">{{ $judulAwal }}<em>{{ $judulAkhir }}</em></h1>
                     <div class="gl"></div>
                     <p class="sub anim d3">{{ $site->welcome_subtitle ?: 'Syarat layanan, data sebelas kampung, berita, dan dokumen publik Kantor Camat Long Bagun dalam satu tempat.' }}</p>
                     <div class="btns anim d3">
-                        <a href="{{ route('layanan.index') }}" class="b1">Lihat layanan @include('site.partials.ikon', ['n' => 'panah', 's' => 18])</a>
+                        <a href="{{ route('layanan.index') }}" class="b1">{{ Situs::teks('beranda_tombol_hero') }} @include('site.partials.ikon', ['n' => 'panah', 's' => 18])</a>
                     </div>
                 </div>
                 <div class="card-img anim d2">
@@ -46,8 +53,7 @@
                     @endforeach
                 </div>
             @endif
-            <div class="hcred">data : BPS Mahakam Ulu
- </div>
+            <div class="hcred">@if (filled($site->hero_image_kredit) && $heroFoto)Foto: {{ $site->hero_image_kredit }} · @endif{{ $sumberData }}</div>
         </div>
     </section>
 
@@ -102,7 +108,7 @@
     {{-- 2. Layanan cepat --}}
     <section class="sx alt">
         <div class="in">
-            <div class="sh"><span class="tag"><i></i>Layanan</span><h2>Urus dokumen <span>tanpa bolak-balik</span></h2><p>Cek syarat dan alur sebelum datang ke kantor camat.</p></div>
+            <div class="sh"><span class="tag"><i></i>{{ Situs::teks('beranda_layanan_tag') }}</span><h2>{{ Situs::judul('beranda_layanan_judul') }}</h2><p>{{ Situs::teks('beranda_layanan_lead') }}</p></div>
             <div class="bento">
                 @if ($utama)
                     <a href="{{ route('layanan.show', $utama->slug) }}" class="bx big">
@@ -129,17 +135,17 @@
                 @endforeach
                 <a href="{{ route('layanan.formulir') }}" class="bx">
                     <span class="chip">@include('site.partials.ikon', ['n' => 'unduh'])</span>
-                    <h3>Unduh formulir</h3>
+                    <h3>{{ Situs::teks('beranda_formulir_judul') }}</h3>
                     <span class="go">Semua formulir</span>
                 </a>
                 <a href="{{ route('layanan.pengaduan') }}" class="bx wide half">
                     <span class="chip">@include('site.partials.ikon', ['n' => 'pesan'])</span>
-                    <div><h3>Pengaduan warga</h3><p>Sampaikan keluhan atau masukan. Pesan langsung masuk ke kantor camat.</p></div>
+                    <div><h3>{{ Situs::teks('beranda_pengaduan_judul') }}</h3><p>{{ Situs::teks('beranda_pengaduan_teks') }}</p></div>
                 </a>
                 {{-- Link E-SKM diatur di panel: Website Identity → Integrasi & SEO → Survey Kepuasan Masyarakat. --}}
                 <a href="{{ $site?->survey_link_url ?: '#' }}" class="bx wide half skm" @if ($site?->survey_link_url) target="_blank" rel="noopener" @endif>
                     <span class="chip">@include('site.partials.ikon', ['n' => 'survei'])</span>
-                    <div><h3>Isi E-SKM</h3><p>Survei Kepuasan Masyarakat. Bantu kami meningkatkan mutu pelayanan.@unless ($site?->survey_link_url) {!! Situs::isi(null, 'Link E-SKM') !!}@endunless</p></div>
+                    <div><h3>{{ Situs::teks('beranda_skm_judul') }}</h3><p>{{ Situs::teks('beranda_skm_teks') }}@unless ($site?->survey_link_url) {!! Situs::isi(null, 'Link E-SKM') !!}@endunless</p></div>
                 </a>
             </div>
         </div>
@@ -148,7 +154,7 @@
     {{-- 3. Berita dan pengumuman --}}
     <section class="sx">
         <div class="in">
-            <div class="sh row"><div><span class="tag"><i></i>Informasi</span><h2>Berita dan <span>pengumuman</span></h2></div><a class="more" style="margin:0" href="{{ route('berita.index') }}">Semua berita @include('site.partials.ikon', ['n' => 'panah', 's' => 16])</a></div>
+            <div class="sh row"><div><span class="tag"><i></i>{{ Situs::teks('beranda_berita_tag') }}</span><h2>{{ Situs::judul('beranda_berita_judul') }}</h2></div><a class="more" style="margin:0" href="{{ route('berita.index') }}">Semua berita @include('site.partials.ikon', ['n' => 'panah', 's' => 16])</a></div>
             <div class="news eq">
                 @if ($beritaUtama)
                     <div class="ncol">
@@ -202,13 +208,35 @@
         </div>
     </section>
 
+    {{-- 3b. Pengumuman gambar (poster), diatur di panel: Beranda → Pengumuman Gambar --}}
+    @if ($pengumumanGambar->isNotEmpty())
+        <section class="sx alt">
+            <div class="in">
+                <div class="sh row"><div><span class="tag"><i></i>{{ Situs::teks('beranda_poster_tag') }}</span><h2>{{ Situs::judul('beranda_poster_judul') }}</h2></div>
+                    @if ($pengumumanGambar->count() > 1)
+                        <div class="pgnav"><button type="button" class="prev" aria-label="Geser ke kiri">@include('site.partials.ikon', ['n' => 'panah', 's' => 16])</button><button type="button" class="next" aria-label="Geser ke kanan">@include('site.partials.ikon', ['n' => 'panah', 's' => 16])</button></div>
+                    @endif
+                </div>
+                <div class="pgstrip" id="pgstrip">
+                    @foreach ($pengumumanGambar as $p)
+                        @php $gambar = Situs::berkas($p->image); $judul = $p->title ?: 'Pengumuman'; @endphp
+                        <a class="pgc" href="{{ $p->link ?: $gambar }}" @if (! $p->link || ! (Str::startsWith($p->link, url('/')) || (Str::startsWith($p->link, '/') && ! Str::startsWith($p->link, '//')))) target="_blank" rel="noopener" @endif>
+                            <span class="img"><img src="{{ $gambar }}" alt="{{ $judul }}" loading="lazy" decoding="async"></span>
+                            <span class="cap">{{ $judul }}</span>
+                        </a>
+                    @endforeach
+                </div>
+            </div>
+        </section>
+    @endif
+
     {{-- 4. Sebelas kampung dengan peta --}}
     @if ($kampungs->isNotEmpty())
         <section class="sx em" id="kampung">
             <div class="orn orn-med" aria-hidden="true"></div>
             <div class="orn orn-med2" aria-hidden="true"></div>
             <div class="in">
-                <div class="sh"><span class="tag"><i></i>Wilayah</span><h2>{{ $kampungs->count() === 11 ? 'Sebelas' : $kampungs->count() }} kampung di <span>hulu Mahakam</span></h2><p>Pilih kampung untuk melihat petinggi, luas, penduduk, dan potensinya.</p></div>
+                <div class="sh"><span class="tag"><i></i>{{ Situs::teks('beranda_kampung_tag') }}</span><h2>{{ Situs::judul('beranda_kampung_judul', ['{jumlah}' => $kampungs->count() === 11 ? 'Sebelas' : $kampungs->count()]) }}</h2><p>{{ Situs::teks('beranda_kampung_lead') }}</p></div>
                 <div class="kgrid">
                     <div class="kleft">
                         <div class="pills">
@@ -230,8 +258,8 @@
                         @endforeach
                     </div>
                     <div class="panel">
-                        <h3>Peta Kecamatan Long Bagun</h3>
-                        <p class="src" style="margin:0 0 12px">Batas kampung dari BIG (delineasi batas desa 2018, bersifat indikatif).</p>
+                        <h3>{{ Situs::teks('beranda_peta_judul') }}</h3>
+                        <p class="src" style="margin:0 0 12px">{{ Situs::teks('beranda_peta_sumber') }}</p>
                         @include('site.partials.peta', ['kampungs' => $kampungs, 'terpilih' => $kampungs->first()->slug])
                     </div>
                 </div>
@@ -243,7 +271,7 @@
     @if ($destinasis->isNotEmpty())
         <section class="sx">
             <div class="in">
-                <div class="sh row"><div><span class="tag"><i></i>Potensi dan wisata</span><h2>Jelajahi <span>Long Bagun</span></h2></div><a class="more" style="margin:0" href="{{ route('wisata.index') }}">Semua destinasi @include('site.partials.ikon', ['n' => 'panah', 's' => 16])</a></div>
+                <div class="sh row"><div><span class="tag"><i></i>{{ Situs::teks('beranda_wisata_tag') }}</span><h2>{{ Situs::judul('beranda_wisata_judul') }}</h2></div><a class="more" style="margin:0" href="{{ route('wisata.index') }}">Semua destinasi @include('site.partials.ikon', ['n' => 'panah', 's' => 16])</a></div>
                 <div class="wis">
                     @foreach ($destinasis as $d)
                         <a href="{{ route('wisata.show', $d->slug) }}" class="wc">
@@ -257,7 +285,7 @@
     @endif
 
     {{-- 6. Media sosial --}}
-    @include('site.partials.sosmed')
+    @include('site.partials.sosmed', ['visualIg' => $visualIg])
 @endsection
 
 @push('skrip')
@@ -313,6 +341,18 @@
     ['mouseenter', 'focusin', 'touchstart'].forEach(function (e) { el.addEventListener(e, function () { jeda = true; }, { passive: true }); });
     ['mouseleave', 'focusout'].forEach(function (e) { el.addEventListener(e, function () { jeda = false; }); });
     setInterval(function () { if (!jeda && !document.hidden) ke(kini() + 1); }, 5000);
+})();
+</script>
+<script>
+// Pengumuman gambar: tombol kiri/kanan menggeser deretan poster selebar satu layar.
+(function () {
+    var strip = document.getElementById('pgstrip');
+    if (!strip) return;
+    var nav = strip.parentNode.querySelector('.pgnav');
+    if (!nav) return;
+    function geser(arah) { strip.scrollBy({ left: arah * strip.clientWidth * 0.9, behavior: 'smooth' }); }
+    nav.querySelector('.prev').addEventListener('click', function () { geser(-1); });
+    nav.querySelector('.next').addEventListener('click', function () { geser(1); });
 })();
 </script>
 <script>

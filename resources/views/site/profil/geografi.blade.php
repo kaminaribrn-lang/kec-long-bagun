@@ -25,12 +25,12 @@
                     @foreach ($kunci as $s)
                         <div><dt>{{ $s->label }}</dt><dd>{{ Situs::angka($s->nilai) }} {{ $s->satuan }}</dd></div>
                     @endforeach
-                    <div><dt>Kode wilayah</dt><dd>64.11.01</dd></div>
-                    <div><dt>Kode pos</dt><dd>75767</dd></div>
+                    <div><dt>Kode wilayah</dt><dd>{{ Situs::teks('kode_wilayah') }}</dd></div>
+                    <div><dt>Kode pos</dt><dd>{{ Situs::teks('kode_pos') }}</dd></div>
                     @if ($site->latitude && $site->longitude)
                         <div><dt>Koordinat kantor</dt><dd>{{ Situs::angka($site->latitude, 4) }}; {{ Situs::angka($site->longitude, 4) }}</dd></div>
                     @endif
-                    <div><dt>Zona waktu</dt><dd>WITA (UTC+8)</dd></div>
+                    <div><dt>Zona waktu</dt><dd>{{ Situs::teks('zona_waktu') }}</dd></div>
                     <div><dt>Batas utara</dt><dd>{!! Situs::isi($site->batas_utara, 'Batas utara') !!}</dd></div>
                     <div><dt>Batas timur</dt><dd>{!! Situs::isi($site->batas_timur, 'Batas timur') !!}</dd></div>
                     <div><dt>Batas selatan</dt><dd>{!! Situs::isi($site->batas_selatan, 'Batas selatan') !!}</dd></div>

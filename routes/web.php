@@ -42,6 +42,9 @@ Route::get('/layanan/pengaduan', [SiteController::class, 'pengaduan'])->name('la
 Route::post('/layanan/pengaduan', [SiteController::class, 'pengaduanStore'])
     ->middleware('throttle:5,10')
     ->name('layanan.pengaduan.store');
+Route::match(['get', 'post'], '/layanan/pengaduan/status', [SiteController::class, 'pengaduanStatus'])
+    ->middleware('throttle:20,10')
+    ->name('layanan.pengaduan.status');
 Route::get('/layanan/{slug}', [SiteController::class, 'layananShow'])->name('layanan.show');
 
 // Data
@@ -65,15 +68,27 @@ Route::get('/galeri', [SiteController::class, 'galeri'])->name('galeri');
 
 // PPID, kontak, pencarian, peta situs
 Route::get('/ppid', [SiteController::class, 'ppid'])->name('ppid.index');
+Route::get('/ppid/permohonan', [SiteController::class, 'ppidPermohonan'])->name('ppid.permohonan');
+Route::post('/ppid/permohonan', [SiteController::class, 'ppidPermohonanStore'])
+    ->middleware('throttle:5,10')
+    ->name('ppid.permohonan.store');
+Route::match(['get', 'post'], '/ppid/status', [SiteController::class, 'ppidStatus'])
+    ->middleware('throttle:20,10')
+    ->name('ppid.status');
 Route::get('/ppid/{kategori}', [SiteController::class, 'ppid'])->name('ppid.kategori')
     ->whereIn('kategori', array_column(\App\Models\DokumenPublik::KATEGORI, 0));
 Route::get('/kontak', [SiteController::class, 'kontak'])->name('kontak');
 Route::get('/cari', [SiteController::class, 'cari'])->name('cari');
 Route::get('/sitemap.xml', [SiteController::class, 'sitemap'])->name('sitemap');
 
+// Berkas modul File Sharing (panel admin): publik lewat tautan, atau khusus pengguna panel.
+Route::get('/file-sharing/view/{kode}', [\App\Http\Controllers\FileSharingController::class, 'lihat'])
+    ->middleware('throttle:60,1')->name('file-sharing.view');
+Route::get('/file-sharing/download/{kode}', [\App\Http\Controllers\FileSharingController::class, 'unduh'])
+    ->middleware('throttle:60,1')->name('file-sharing.download');
+
 // Nama rute lama yang masih dirujuk tampilan panel admin; diarahkan ke padanan barunya.
 Route::redirect('/e-gov', '/layanan')->name('egov');
-Route::redirect('/ppid/permohonan', '/ppid')->name('ppid.permohonan');
 Route::redirect('/ppid/informasi', '/ppid')->name('ppid.informasi');
 Route::redirect('/halaman/pengumuman', '/pengumuman', 301);
 

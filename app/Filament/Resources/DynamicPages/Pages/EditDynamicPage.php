@@ -18,6 +18,9 @@ class EditDynamicPage extends EditRecord
     // DynamicPageLinker and select-menu.blade.php for why this is needed.
     public ?int $linkMenuId = null;
 
+    /** Alamat dari kolom "URL Halaman"; dipasang ke menu setelah disimpan. */
+    public string $alamatDipilih = '';
+
     public function mount(int | string $record): void
     {
         parent::mount($record);
@@ -63,7 +66,20 @@ class EditDynamicPage extends EditRecord
 
     protected function mutateFormDataBeforeSave(array $data): array
     {
+        $alamat = trim((string) ($data['public_url'] ?? ''));
+        $this->alamatDipilih = $alamat === '' ? '' : rtrim('/' . ltrim($alamat, '/'), '/');
         unset($data['public_url']);
+
+        // Halaman tanpa menu beralamat /halaman/{slug}: mengubah alamatnya berarti mengubah slug.
+        $menuId = $data['menu_id'] ?? $this->record->menu_id ?? $this->linkMenuId;
+        if (! $menuId && preg_match('~^/halaman/([a-z0-9-]+)$~', $this->alamatDipilih, $m) && $m[1] !== $this->record->slug) {
+            $slug = $m[1];
+            $i = 2;
+            while (\App\Models\DynamicPage::where('slug', $slug)->whereKeyNot($this->record->getKey())->exists()) {
+                $slug = $m[1] . '-' . $i++;
+            }
+            $data['slug'] = $slug;
+        }
 
         // Backfill the menu_id link for legacy pages that were only discoverable
         // via their hardcoded route (e.g. "/profil/visi-misi"), so the admin's
@@ -170,7 +186,9 @@ class EditDynamicPage extends EditRecord
             $menu = \App\Models\Menu::find($record->menu_id);
             if ($menu) {
                 $menu->update([
-                    'link' => $this->resolvePublicUrl($record)
+                    'link' => filled($this->alamatDipilih) && $this->alamatDipilih !== '/halaman'
+                        ? $this->alamatDipilih
+                        : $this->resolvePublicUrl($record),
                 ]);
             }
         }

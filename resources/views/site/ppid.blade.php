@@ -65,5 +65,17 @@
         </div>
 
         {{ $dokumens->links('site.partials.pager') }}
+
+        {{-- Jalur permohonan informasi: formulir dan cek status, diterima di panel admin → PPID → Permohonan Informasi PPID. --}}
+        <div class="card em ppmohon">
+            <div class="grow">
+                <h3>Informasi yang Anda cari belum ada?</h3>
+                <p class="small" style="margin:0">Ajukan permohonan informasi publik. PPID wajib menanggapi paling lambat 10 hari kerja.</p>
+            </div>
+            <div class="btns" style="margin:0">
+                <a class="btn" href="{{ route('ppid.permohonan') }}">Ajukan permohonan</a>
+                <a class="btn alt" href="{{ route('ppid.status') }}">Cek status</a>
+            </div>
+        </div>
     </div></div>
 @endsection

@@ -10,11 +10,14 @@
     @include('site.partials.phero', ['judul' => $judul, 'lead' => $pengumuman ? 'Pengumuman resmi Kantor Camat Long Bagun.' : 'Kabar kegiatan dan informasi dari Kecamatan Long Bagun.', 'crumbs' => [['Informasi', null], [$judul, null]]])
     <div class="page"><div class="in">
         <div class="filters" role="group" aria-label="Jenis informasi">
-            <a href="{{ route('berita.index') }}" @class(['on' => ! $pengumuman && ! $kategori])>Semua berita</a>
+            <a href="{{ route('berita.index') }}" @class(['on' => ! $pengumuman && ! $kategori && ! ($tag ?? null)])>Semua berita</a>
             @foreach ($kategoris as $k)
                 <a href="{{ route('berita.index', ['kategori' => $k->slug]) }}" @class(['on' => $kategori === $k->slug])>{{ $k->name }}</a>
             @endforeach
             <a href="{{ route('pengumuman.index') }}" @class(['on' => $pengumuman])>Pengumuman</a>
+            @if ($tag ?? null)
+                <a href="{{ route('berita.index', array_filter(['kategori' => $kategori])) }}" class="on" title="Hapus saringan hashtag">#{{ $tag }} ×</a>
+            @endif
         </div>
 
         <div class="grid gberita">

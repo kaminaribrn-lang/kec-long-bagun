@@ -20,7 +20,7 @@ class RecentDocumentsWidget extends Widget
                 'name' => $file->title,
                 'size' => $file->file_size_formatted,
                 'type' => strtoupper(pathinfo($file->file_path, PATHINFO_EXTENSION) ?: 'FILE'),
-                'date' => $file->created_at->diffForHumans(),
+                'date' => $file->created_at?->diffForHumans() ?? '–', // data impor lama bisa tanpa tanggal
             ])
             ->toArray();
     }

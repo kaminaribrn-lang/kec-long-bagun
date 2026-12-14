@@ -16,4 +16,20 @@ class EditFileSharing extends EditRecord
             DeleteAction::make(),
         ];
     }
+
+    /** Kolom is_public ditampilkan sebagai pilihan "Tingkat Akses". */
+    protected function mutateFormDataBeforeFill(array $data): array
+    {
+        $data['access_level'] = ! empty($data['is_public']) ? 'public' : 'restricted';
+
+        return $data;
+    }
+
+    protected function mutateFormDataBeforeSave(array $data): array
+    {
+        $data['is_public'] = ($data['access_level'] ?? 'restricted') === 'public';
+        unset($data['access_level'], $data['share_link'], $data['share_token']);
+
+        return $data;
+    }
 }

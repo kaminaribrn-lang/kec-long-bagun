@@ -18,7 +18,8 @@ class GalleryResource extends Resource
 {
     protected static ?string $model = Gallery::class;
 
-    protected static bool $shouldRegisterNavigation = false;
+    // Tampil di menu admin: isinya dipakai halaman /galeri di situs.
+    protected static bool $shouldRegisterNavigation = true;
 
     public static function getNavigationGroup(): ?string
     {

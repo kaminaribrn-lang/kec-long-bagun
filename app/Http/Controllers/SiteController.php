@@ -4,14 +4,17 @@ namespace App\Http\Controllers;
 
 use App\Models\Agenda;
 use App\Models\Aparatur;
+use App\Models\BeritaVisualIg;
 use App\Models\Destinasi;
 use App\Models\DynamicPage;
 use App\Models\DokumenPublik;
 use App\Models\Gallery;
+use App\Models\HomeAnnouncement;
 use App\Models\Kampung;
 use App\Models\Layanan;
 use App\Models\Pengaduan;
 use App\Models\Post;
+use App\Models\PpidRequest;
 use App\Models\Slider;
 use App\Models\Statistik;
 use App\Support\Halaman;
@@ -79,6 +82,11 @@ class SiteController extends Controller
             'kampungs' => Kampung::where('status', true)->orderByDesc('penduduk')->get(),
             'destinasis' => Destinasi::where('status', true)->orderBy('urutan')->take(3)->get(),
             'camat' => Aparatur::where('status', true)->orderBy('order')->first(),
+            // Diatur di panel: Beranda → Pengumuman Gambar dan Visual IG. Urutan dari global scope model.
+            'pengumumanGambar' => HomeAnnouncement::where('status', true)->take(12)->get()
+                ->filter(fn (HomeAnnouncement $p) => Situs::berkas($p->image))->values(),
+            'visualIg' => BeritaVisualIg::where('is_active', true)->take(12)->get()
+                ->filter(fn (BeritaVisualIg $v) => Situs::berkas($v->image))->values(),
         ]);
     }
 
@@ -243,6 +251,139 @@ class SiteController extends Controller
         return back()->with('terkirim', $aduan->kode_laporan);
     }
 
+    /**
+     * Cek status pengaduan. Kode laporan saja mudah ditebak, jadi pelapor juga harus
+     * memasukkan nomor kontak yang dipakai saat melapor. Tanggapan yang tampil hanya
+     * kolom "Respon / Tanggapan (Dapat Dilihat Pelapor)"; catatan internal admin tidak.
+     */
+    public function pengaduanStatus(Request $request)
+    {
+        $aduan = null;
+        $dicari = $request->isMethod('post');
+
+        if ($dicari) {
+            $data = $request->validate([
+                'kode' => ['required', 'string', 'max:40'],
+                'kontak' => ['required', 'string', 'max:60'],
+            ], ['required' => ':attribute wajib diisi.'], ['kode' => 'Kode laporan', 'kontak' => 'Nomor kontak']);
+
+            $aduan = Pengaduan::where('kode_laporan', strtoupper(trim($data['kode'])))->first();
+            if ($aduan && self::nomorSama($aduan->telepon, $data['kontak']) === false) {
+                $aduan = null;
+            }
+        }
+
+        return view('site.layanan.pengaduan-status', [
+            'aduan' => $aduan,
+            'dicari' => $dicari,
+        ]);
+    }
+
+    /** Bandingkan dua nomor telepon tanpa peduli spasi, tanda, atau awalan 0/62/+62. */
+    private static function nomorSama(?string $a, ?string $b): bool
+    {
+        $rapikan = function (?string $n): string {
+            $n = preg_replace('/\D+/', '', (string) $n);
+
+            return Str::startsWith($n, '62') ? '0' . substr($n, 2) : $n;
+        };
+
+        return $rapikan($a) !== '' && $rapikan($a) === $rapikan($b);
+    }
+
+    // ---------- PPID: permohonan informasi ----------
+
+    public function ppidPermohonan()
+    {
+        return view('site.ppid-permohonan', [
+            'halaman' => $this->halamanIni(),
+            'caraMendapatkan' => PpidRequest::CARA_MENDAPATKAN,
+            'caraMemperoleh' => PpidRequest::CARA_MEMPEROLEH,
+        ]);
+    }
+
+    public function ppidPermohonanStore(Request $request)
+    {
+        // Kolom jebakan untuk bot, sama seperti formulir pengaduan.
+        if (filled($request->input('situs_web'))) {
+            return back()->with('terkirim', 'PPID-0000-00000');
+        }
+
+        $data = $request->validate([
+            'nama_lengkap' => ['required', 'string', 'max:120'],
+            'nik' => ['required', 'digits:16'],
+            'alamat' => ['required', 'string', 'max:500'],
+            'pekerjaan' => ['required', 'string', 'max:120'],
+            'email' => ['required', 'email', 'max:150'],
+            'no_telepon' => ['required', 'string', 'max:30', 'regex:/^[0-9+\-\s()]{8,}$/'],
+            'rincian_informasi' => ['required', 'string', 'min:20', 'max:5000'],
+            'tujuan_penggunaan' => ['required', 'string', 'min:10', 'max:2000'],
+            'cara_mendapatkan' => ['required', 'in:' . implode(',', array_keys(PpidRequest::CARA_MENDAPATKAN))],
+            'cara_memperoleh' => ['required', 'in:' . implode(',', array_keys(PpidRequest::CARA_MEMPEROLEH))],
+        ], [
+            'required' => ':attribute wajib diisi.',
+            'nik.digits' => 'NIK harus 16 digit angka.',
+            'email' => 'Alamat email tidak valid.',
+            'no_telepon.regex' => 'Nomor telepon hanya boleh berisi angka, minimal 8 digit.',
+            'rincian_informasi.min' => 'Rincian informasi minimal 20 karakter agar jelas informasi apa yang diminta.',
+            'tujuan_penggunaan.min' => 'Tujuan penggunaan minimal 10 karakter.',
+            'in' => 'Pilihan :attribute tidak valid.',
+        ], [
+            'nama_lengkap' => 'Nama lengkap', 'nik' => 'NIK', 'alamat' => 'Alamat', 'pekerjaan' => 'Pekerjaan',
+            'email' => 'Email', 'no_telepon' => 'Nomor telepon', 'rincian_informasi' => 'Rincian informasi',
+            'tujuan_penggunaan' => 'Tujuan penggunaan', 'cara_mendapatkan' => 'Cara mendapatkan informasi',
+            'cara_memperoleh' => 'Cara memperoleh salinan',
+        ]);
+
+        $data = array_map(fn ($v) => is_string($v) ? strip_tags($v) : $v, $data);
+
+        $mohon = PpidRequest::create($data + [
+            'kode_permohonan' => PpidRequest::buatKode(),
+            'status' => 'diajukan',
+        ]);
+
+        $tujuan = Situs::pengaturan()->email;
+        if (filled($tujuan)) {
+            try {
+                Mail::raw(
+                    "Permohonan informasi publik baru dari situs\n\n"
+                    . "Kode: {$mohon->kode_permohonan}\nNama: {$mohon->nama_lengkap}\nEmail: {$mohon->email}\nTelepon: {$mohon->no_telepon}\n\n"
+                    . "Rincian informasi:\n{$mohon->rincian_informasi}\n\nTujuan penggunaan:\n{$mohon->tujuan_penggunaan}\n",
+                    fn ($m) => $m->to($tujuan)->subject("Permohonan informasi PPID {$mohon->kode_permohonan}")
+                );
+            } catch (\Throwable $e) {
+                // Permohonan tetap tersimpan di panel admin walau email gagal terkirim.
+                Log::error('Email permohonan PPID gagal dikirim', ['kode' => $mohon->kode_permohonan, 'error' => $e->getMessage()]);
+            }
+        }
+
+        return back()->with('terkirim', $mohon->kode_permohonan);
+    }
+
+    /** Cek status permohonan informasi: kode permohonan dan email pemohon harus cocok. */
+    public function ppidStatus(Request $request)
+    {
+        $mohon = null;
+        $dicari = $request->isMethod('post');
+
+        if ($dicari) {
+            $data = $request->validate([
+                'kode' => ['required', 'string', 'max:40'],
+                'email' => ['required', 'string', 'max:150'],
+            ], ['required' => ':attribute wajib diisi.'], ['kode' => 'Kode permohonan', 'email' => 'Email']);
+
+            $mohon = PpidRequest::where('kode_permohonan', strtoupper(trim($data['kode'])))->first();
+            if ($mohon && Str::lower(trim($mohon->email)) !== Str::lower(trim($data['email']))) {
+                $mohon = null;
+            }
+        }
+
+        return view('site.ppid-status', [
+            'mohon' => $mohon,
+            'dicari' => $dicari,
+        ]);
+    }
+
     // ---------- Data ----------
 
     public function dataIndex()
@@ -326,13 +467,21 @@ class SiteController extends Controller
     public function beritaIndex(Request $request)
     {
         $kategori = $request->query('kategori');
+        // Hashtag dari isian "Hashtag" di admin Info & Berita.
+        $tag = trim((string) $request->query('tag')) ?: null;
 
         return view('site.berita.index', [
             'halaman' => $this->halamanIni(),
             'jenis' => 'berita',
             'kategori' => $kategori,
+            'tag' => $tag,
             'kategoris' => \App\Models\PostCategory::where('active', 1)->where('slug', '!=', 'pengumuman')->whereHas('posts', fn ($q) => $q->where('status', 1))->orderBy('name')->get(),
-            'posts' => $this->berita()->when($kategori, fn ($q) => $q->whereHas('category', fn ($c) => $c->where('slug', $kategori)))->paginate(12)->withQueryString(),
+            'posts' => $this->berita()
+                ->when($kategori, fn ($q) => $q->whereHas('category', fn ($c) => $c->where('slug', $kategori)))
+                // Kolom tags bertipe TEXT berisi JSON; dicocokkan sebagai teks agar baris lama yang tidak valid tidak membuat kueri gagal.
+                // Karakter escape LIKE ditulis eksplisit (!) supaya sama di MySQL dan SQLite; % dan _ di tag dicari apa adanya.
+                ->when($tag, fn ($q) => $q->whereRaw("tags LIKE ? ESCAPE '!'", ['%' . str_replace(['!', '%', '_'], ['!!', '!%', '!_'], json_encode($tag)) . '%']))
+                ->paginate(12)->withQueryString(),
         ]);
     }
 
@@ -354,6 +503,7 @@ class SiteController extends Controller
             'halaman' => $this->halamanIni(),
             'jenis' => 'pengumuman',
             'kategori' => null,
+            'tag' => null,
             'kategoris' => collect(),
             'posts' => $this->pengumuman(false)->paginate(12),
         ]);
@@ -459,7 +609,7 @@ class SiteController extends Controller
 
     public function sitemap()
     {
-        $urls = collect([route('beranda')])
+        $urls = collect([route('beranda'), route('ppid.permohonan')])
             ->concat(Halaman::menu()->pluck('link')->filter(fn ($l) => filled($l) && $l !== '#' && ! Str::startsWith($l, 'http'))->map(fn ($l) => url($l)))
             ->concat(DynamicPage::where('published', true)->whereNull('menu_id')->pluck('slug')->map(fn ($slug) => url('/halaman/' . $slug)))
             ->concat(collect(array_keys(self::TOPIK))->map(fn ($s) => route('data.topik', $s)))

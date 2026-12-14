@@ -64,7 +64,9 @@
                     $utama = filled(data_get($isi, 'main_leader.name'))
                         ? (object) ['name' => data_get($isi, 'main_leader.name'), 'position' => data_get($isi, 'main_leader.position'), 'photo' => data_get($isi, 'main_leader.photo')]
                         : $pegawai->first();
-                    $lain = $pegawai->isNotEmpty()
+                    // Daftar yang diisi di halaman ini diutamakan; data modul Pegawai menjadi cadangan.
+                    $isianHalaman = collect(data_get($isi, 'aparaturs', []))->filter(fn ($a) => is_array($a) && filled($a['name'] ?? null));
+                    $lain = $isianHalaman->isEmpty() && $pegawai->isNotEmpty()
                         ? $pegawai->reject(fn ($p) => $utama && isset($utama->id) && $p->id === $utama->id)->values()
                         : collect(data_get($isi, 'aparaturs', []))->filter(fn ($a) => is_array($a) && filled($a['name'] ?? null))->map(fn ($a) => (object) ['name' => $a['name'], 'position' => $a['position'] ?? null, 'photo' => $a['photo'] ?? null, 'atasan' => null]);
                 @endphp

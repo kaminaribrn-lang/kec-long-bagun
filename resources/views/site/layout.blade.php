@@ -3,10 +3,15 @@
     // Bila halaman ini dikelola sebagai Halaman Dinamis, judul dan deskripsinya mengikuti isian admin.
     $halaman ??= null;
     $judulHalaman = $halaman?->meta_title ?: ($halaman?->title ?: trim($__env->yieldContent('judul')));
-    $judulLengkap = $judulHalaman !== '' ? $judulHalaman . ' · ' . $namaSitus : $namaSitus . ' · Kabupaten Mahakam Ulu';
-    $deskripsi = $halaman?->meta_desc ?: trim($__env->yieldContent('deskripsi')) ?: ($site->description ?: 'Situs resmi Kantor Camat Long Bagun, Kabupaten Mahakam Ulu, Kalimantan Timur.');
+    $kantor = Situs::teks('nama_kantor');
+    $kabupaten = Situs::teks('nama_kabupaten');
+    $seo = is_array($site->seo) ? $site->seo : [];
+    // Judul beranda: Default Meta Title (Integrasi & SEO) bila diisi.
+    $judulLengkap = $judulHalaman !== '' ? $judulHalaman . ' · ' . $namaSitus : (($seo['default_meta_title'] ?? null) ?: $namaSitus . ' · ' . $kabupaten);
+    $deskripsi = $halaman?->meta_desc ?: trim($__env->yieldContent('deskripsi')) ?: (($seo['default_meta_description'] ?? null) ?: ($site->description ?: 'Situs resmi ' . $kantor . ', ' . $kabupaten . ', ' . Situs::teks('provinsi') . '.'));
     $lambang = Situs::berkas($site->logo) ?? asset('images/Mahakam_Ulu.webp');
-    $gambarBagi = trim($__env->yieldContent('gambar')) ?: asset('images/hero-mahakam.jpg');
+    $gambarBawaan = Situs::berkas(is_array($seo['default_meta_image'] ?? null) ? reset($seo['default_meta_image']) : ($seo['default_meta_image'] ?? null));
+    $gambarBagi = trim($__env->yieldContent('gambar')) ?: ($gambarBawaan ? url($gambarBawaan) : asset('images/hero-mahakam.jpg'));
     $wa = Situs::nomorWa();
     $menu = Situs::menu();
 @endphp
@@ -35,18 +40,19 @@
     <script type="application/ld+json">{!! json_encode([
         '@context' => 'https://schema.org',
         '@type' => 'GovernmentOrganization',
-        'name' => 'Kantor Camat Long Bagun',
+        'name' => $kantor,
         'url' => route('beranda'),
         'logo' => $lambang,
         'address' => array_filter([
             '@type' => 'PostalAddress',
             'streetAddress' => $site->address,
-            'addressLocality' => 'Ujoh Bilang',
-            'addressRegion' => 'Kalimantan Timur',
-            'postalCode' => '75767',
+            'addressLocality' => Situs::teks('kota'),
+            'addressRegion' => Situs::teks('provinsi'),
+            'postalCode' => Situs::teks('kode_pos'),
             'addressCountry' => 'ID',
         ]),
     ], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) !!}</script>
+    <x-google-analytics />
     @stack('head')
 </head>
 <body>
@@ -65,8 +71,8 @@
             <div class="in">
                 <div class="bar">
                     <a class="brand" href="{{ route('beranda') }}">
-                        <img class="logo" src="{{ $lambang }}" alt="Lambang Kabupaten Mahakam Ulu" width="38" height="42">
-                        <span><b>{{ $namaSitus }}</b><small>Kabupaten Mahakam Ulu</small></span>
+                        <img class="logo" src="{{ $lambang }}" alt="Lambang {{ $kabupaten }}" width="38" height="42">
+                        <span><b>{{ $namaSitus }}</b><small>{{ $kabupaten }}</small></span>
                     </a>
                     <nav class="links" aria-label="Menu utama">
                         @foreach ($menu as [$teks, $url, $aktif, $anak])
@@ -112,8 +118,8 @@
         <div class="fg">
             <div>
                 <img class="flogo" src="{{ $lambang }}" alt="" loading="lazy">
-                <h4>Kantor Camat Long Bagun</h4>
-                <p style="margin:0 0 8px">Ujoh Bilang, Kabupaten Mahakam Ulu, Kalimantan Timur 75767</p>
+                <h4>{{ $kantor }}</h4>
+                <p style="margin:0 0 8px">{{ Situs::teks('alamat_singkat') }}</p>
                 <p style="margin:0">Telepon : {!! Situs::isi($site->phone, 'Nomor telepon') !!} <br>Email : {!! Situs::isi($site->email, 'Email resmi') !!}<br>Jam pelayanan : {!! Situs::isi($site->jam_pelayanan, 'Jam pelayanan') !!}</p>
                 <p style="margin:10px 0 0"><a href="{{ route('kontak') }}" style="font-weight:600">Lihat peta lokasi</a></p>
             </div>
@@ -131,25 +137,27 @@
             <div>
                 <h4>Jelajahi</h4>
                 <ul>
-                    <li><a href="{{ url('/profil/sejarah') }}">Profil kecamatan</a></li>
-                    <li><a href="{{ route('kampung.index') }}">Sebelas kampung</a></li>
-                    <li><a href="{{ route('layanan.index') }}">Layanan</a></li>
-                    <li><a href="{{ route('data.index') }}">Data wilayah</a></li>
-                    <li><a href="{{ route('kontak') }}">Kontak</a></li>
+                    @foreach (Situs::tautanJelajahi() as $tautan)
+                        <li><a href="{{ $tautan['url'] }}">{{ $tautan['label'] }}</a></li>
+                    @endforeach
                 </ul>
             </div>
         </div>
-        <div class="fb">{{ $namaSitus }} · Kode wilayah 64.11.01 · {{ now()->year }}</div>
+        @php($kunjungan = \App\Models\PageView::ringkasanFooter())
+        <div class="fb">
+            {{ $namaSitus }} · Kode wilayah {{ Situs::teks('kode_wilayah') }} · {{ now()->year }}
+            <span class="fv" title="Jumlah halaman yang dibuka pengunjung"><span>· </span>Total kunjungan <b>{{ number_format($kunjungan['total'], 0, ',', '.') }}</b> · Hari ini <b>{{ number_format($kunjungan['hari_ini'], 0, ',', '.') }}</b></span>
+        </div>
     </div>
 </footer>
 
 <details class="wabox">
-    <summary class="wa" aria-label="Hubungi kantor camat lewat WhatsApp">@include('site.partials.ikon', ['n' => 'wa', 's' => 26])</summary>
+    <summary class="wa" aria-label="Hubungi {{ $kantor }} lewat WhatsApp">@include('site.partials.ikon', ['n' => 'wa', 's' => 26])</summary>
     <div class="wapop">
-        <div class="wahead">@include('site.partials.ikon', ['n' => 'wa', 's' => 20])<div><b>Kantor Camat Long Bagun</b><span>WhatsApp layanan</span></div></div>
-        <p>Ada yang bisa kami bantu? Kirim pertanyaan seputar layanan kantor camat lewat WhatsApp.</p>
+        <div class="wahead">@include('site.partials.ikon', ['n' => 'wa', 's' => 20])<div><b>{{ $kantor }}</b><span>{{ Situs::teks('wa_label') }}</span></div></div>
+        <p>{{ Situs::teks('wa_sapaan') }}</p>
         @if ($wa)
-            <a class="btn wago" href="https://wa.me/{{ $wa }}?text={{ urlencode('Halo Kantor Camat Long Bagun, saya ingin bertanya.') }}" rel="noopener" target="_blank">Mulai chat</a>
+            <a class="btn wago" href="https://wa.me/{{ $wa }}?text={{ urlencode(Situs::teks('wa_pesan_awal')) }}" rel="noopener" target="_blank">Mulai chat</a>
         @else
             <p class="small muted">Nomor WhatsApp kantor belum diisi. Sementara itu, pesan bisa dikirim lewat formulir pengaduan.</p>
             <a class="btn alt" href="{{ route('layanan.pengaduan') }}">Kirim pesan</a>

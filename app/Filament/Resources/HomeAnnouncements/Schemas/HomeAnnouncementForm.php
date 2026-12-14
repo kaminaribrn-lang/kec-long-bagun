@@ -35,7 +35,7 @@ class HomeAnnouncementForm
                     ->visibility('public')
                     ->maxSize(5120)
                     ->required()
-                    ->helperText(__('Format gambar yang boleh digunakan: JPG, PNG, WebP. Maksimal 5MB.'))
+                    ->helperText(__('Tampil utuh (tidak dipotong) di bagian "Pengumuman bergambar" beranda; poster tegak 3:4 paling pas. Format: JPG, PNG, WebP. Maksimal 5MB.'))
                     ->columnSpanFull(),
 
                 TextInput::make('order')

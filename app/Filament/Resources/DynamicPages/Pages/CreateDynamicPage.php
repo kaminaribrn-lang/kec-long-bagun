@@ -22,6 +22,7 @@ class CreateDynamicPage extends CreateRecord
     public string  $pageTitle   = '';
     public string  $pageSlug    = '';
     public string  $pagePublicUrl = '';
+    public string  $alamatDipilih = '';
 
     public function mount(): void
     {
@@ -52,7 +53,11 @@ class CreateDynamicPage extends CreateRecord
             $this->pageTemplate = request('template', '');
             $this->pageTitle    = request('title', '');
             $this->pageSlug     = request('slug', Str::slug(request('title', '')));
-            $this->pagePublicUrl = request('public_url', '/halaman/' . $this->pageSlug);
+            // Halaman yang dibuat dari sebuah menu memakai alamat menu itu (mis. /profil/tugas atau /kontak);
+            // hanya halaman tanpa menu yang beralamat /halaman/{slug}.
+            $menuLink = $this->pageMenuId ? \App\Models\Menu::find($this->pageMenuId)?->link : null;
+            $alamatMenu = filled($menuLink) && $menuLink !== '#' && ! str_starts_with($menuLink, 'http') ? $menuLink : null;
+            $this->pagePublicUrl = request('public_url', $alamatMenu ?? '/halaman/' . $this->pageSlug);
 
             $this->form->fill([
                 'template' => $this->pageTemplate,
@@ -75,6 +80,7 @@ class CreateDynamicPage extends CreateRecord
 
         $publicUrl = $this->normalizePublicUrl($data['public_url'] ?? $this->pagePublicUrl);
         $data['public_url'] = $publicUrl;
+        $this->alamatDipilih = $publicUrl;
         $data['slug'] = $this->extractSlugFromPublicUrl($publicUrl, $data['slug'] ?? $this->pageSlug);
 
         if (($data['template'] ?? null) === 'blank_editor') {
@@ -123,7 +129,7 @@ class CreateDynamicPage extends CreateRecord
             $menu = \App\Models\Menu::find($record->menu_id);
             if ($menu) {
                 $menu->update([
-                    'link' => $this->resolvePublicUrl($record->slug, $this->pagePublicUrl)
+                    'link' => $this->resolvePublicUrl($record->slug, $this->alamatDipilih ?: $this->pagePublicUrl),
                 ]);
             }
         }
@@ -156,19 +162,15 @@ class CreateDynamicPage extends CreateRecord
         return Str::slug($lastSegment);
     }
 
+    /**
+     * Alamat yang dipasang di menu setelah halaman dibuat: alamat yang diisi admin di "URL Halaman".
+     * Halaman ditemukan lewat menu_id (Halaman::untukPath), jadi alamatnya tidak harus berakhiran slug.
+     */
     protected function resolvePublicUrl(string $slug, ?string $publicUrl = null): string
     {
         $normalized = $this->normalizePublicUrl($publicUrl ?: $this->pagePublicUrl);
 
-        if ($normalized !== '/halaman' && str_ends_with($normalized, '/' . $slug)) {
-            return $normalized;
-        }
-
-        if ($normalized === '/halaman') {
-            return $normalized;
-        }
-
-        return '/halaman/' . ltrim($slug, '/');
+        return $normalized === '/halaman' ? '/halaman/' . ltrim($slug, '/') : $normalized;
     }
 
     protected function getHeaderActions(): array

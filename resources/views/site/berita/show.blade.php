@@ -4,6 +4,9 @@
     $induk = $pengumuman ? ['Pengumuman', route('pengumuman.index')] : ['Berita', route('berita.index')];
     $rute = $pengumuman ? 'pengumuman.show' : 'berita.show';
     $foto = Situs::berkas($post->file?->storage_path ?? $post->file?->path);
+    // Gambar bagikan: "Meta Share Image" di tab SEO berita, atau foto utama.
+    $gambarSeo = Situs::berkas(data_get($post->seo, 'meta_image')) ?: $foto;
+    $tags = collect($post->tags)->filter(fn ($t) => is_string($t) && filled($t));
     $ringkasan = $post->ringkasan ?: Str::limit(strip_tags((string) $post->content), 155);
     $tanggal = $post->published_at ?? $post->created_at;
     $tautan = urlencode(url()->current());
@@ -11,8 +14,8 @@
 @section('judul', $post->seo['meta_title'] ?? $post->title)
 @section('deskripsi', $post->seo['meta_description'] ?? $ringkasan)
 @section('og_type', 'article')
-@if ($foto)
-    @section('gambar', url($foto))
+@if ($gambarSeo)
+    @section('gambar', url($gambarSeo))
 @endif
 
 @push('head')
@@ -22,9 +25,9 @@
     'headline' => $post->title,
     'datePublished' => optional($tanggal)->toIso8601String(),
     'dateModified' => optional($post->updated_at)->toIso8601String(),
-    'image' => $foto ? url($foto) : null,
-    'author' => ['@type' => 'Organization', 'name' => $post->penulis ?: 'Kantor Camat Long Bagun'],
-    'publisher' => ['@type' => 'GovernmentOrganization', 'name' => 'Kantor Camat Long Bagun'],
+    'image' => $gambarSeo ? url($gambarSeo) : null,
+    'author' => ['@type' => 'Organization', 'name' => $post->penulis ?: Situs::teks('nama_kantor')],
+    'publisher' => ['@type' => 'GovernmentOrganization', 'name' => Situs::teks('nama_kantor')],
 ]), JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) !!}</script>
 @endpush
 
@@ -44,6 +47,14 @@
                     @if ($foto)<p class="kredit">Foto: {!! Situs::isi($post->kredit_foto, 'Kredit foto') !!}</p>@endif
                 @endif
                 <div class="prose" style="margin-top:22px">{{ Situs::konten($post->content) }}</div>
+
+                @if (! $pengumuman && $tags->isNotEmpty())
+                    <div class="filters" style="margin-top:22px" aria-label="Hashtag">
+                        @foreach ($tags as $t)
+                            <a href="{{ route('berita.index', ['tag' => $t]) }}">#{{ ltrim($t, '#') }}</a>
+                        @endforeach
+                    </div>
+                @endif
 
                 <div class="sharebar">
                     <span>Bagikan:</span>

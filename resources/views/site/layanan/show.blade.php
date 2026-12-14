@@ -1,6 +1,6 @@
 @extends('site.layout')
 @section('judul', $layanan->nama)
-@section('deskripsi', Str::limit($layanan->ringkasan ?: 'Syarat, alur, waktu penyelesaian, dan biaya layanan ' . $layanan->nama . ' di Kantor Camat Long Bagun.', 155))
+@section('deskripsi', Str::limit($layanan->ringkasan ?: 'Syarat, alur, waktu penyelesaian, dan biaya layanan ' . $layanan->nama . ' di ' . Situs::teks('nama_kantor') . '.', 155))
 
 @php
     $teks = fn ($butir) => is_array($butir) ? ($butir['teks'] ?? '') : $butir;
@@ -51,7 +51,7 @@
                     @endif
                 </div>
                 <div class="card">
-                    <h3>Kantor Camat Long Bagun</h3>
+                    <h3>{{ Situs::teks('nama_kantor') }}</h3>
                     <dl class="facts">
                         <div><dt>Jam pelayanan</dt><dd>{!! Situs::isi($site->jam_pelayanan, 'Jam pelayanan') !!}</dd></div>
                         <div><dt>Telepon</dt><dd>{!! Situs::isi($site->phone, 'Nomor telepon') !!}</dd></div>

@@ -40,7 +40,7 @@ class BeritaVisualIgForm
                     ->visibility('public')
                     ->maxSize(5120)
                     ->required()
-                    ->helperText(__('Gunakan rasio 1:1 (persegi) agar tampil optimal seperti feed Instagram. Format: JPG, PNG. Maksimal 5MB.'))
+                    ->helperText(__('Tampil sebagai kisi persegi di bagian Media sosial beranda; gunakan rasio 1:1 agar tidak terpotong. Format: JPG, PNG. Maksimal 5MB.'))
                     ->columnSpanFull(),
 
                 TextInput::make('order')

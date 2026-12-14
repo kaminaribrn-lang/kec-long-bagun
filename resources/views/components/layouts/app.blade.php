@@ -97,6 +97,7 @@
     @vite(['resources/css/app.css', 'resources/js/app.js'])
     @livewireStyles
     @livewireScripts
+    <x-google-analytics />
 </head>
 <body class="font-sans antialiased bg-instansi-surface text-instansi-text-main custom-scrollbar overflow-x-hidden transition-all duration-300">
     <!-- Scroll Progress Bar -->

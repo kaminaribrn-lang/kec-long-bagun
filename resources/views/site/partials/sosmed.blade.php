@@ -21,7 +21,7 @@
 
     // Sumber: tautan dinamis dari admin, lalu kolom lama, lalu akun resmi Kecamatan Long Bagun sebagai bawaan.
     $tautan = collect($site->social_links)->filter(fn ($s) => filled($s['url'] ?? null))
-        ->map(fn ($s) => ['platform' => $s['platform'] ?? '', 'url' => $s['url']]);
+        ->map(fn ($s) => ['platform' => $s['platform'] ?? '', 'url' => $s['url'], 'nama' => $s['nama'] ?? null, 'keterangan' => $s['keterangan'] ?? null]);
     if ($tautan->isEmpty()) {
         $tautan = collect(['instagram' => $site->instagram, 'facebook' => $site->facebook, 'youtube' => $site->youtube, 'x' => $site->twitter, 'tiktok' => $site->tiktok])
             ->filter()->map(fn ($url, $p) => ['platform' => $p, 'url' => $url]);
@@ -47,9 +47,9 @@
         return [
             'jenis' => $jenis,
             'label' => $merek[$jenis][0] ?? Str::headline($s['platform'] ?: 'Tautan'),
-            'nama' => 'Kecamatan Long Bagun',
+            'nama' => ($s['nama'] ?? null) ?: Situs::teks('sosmed_nama'),
             'handle' => $nama,
-            'ket' => $merek[$jenis][1] ?? 'Kunjungi akun kami',
+            'ket' => ($s['keterangan'] ?? null) ?: ($merek[$jenis][1] ?? 'Kunjungi akun kami'),
             'url' => $s['url'],
         ];
     });
@@ -58,7 +58,20 @@
 
 <section class="sx alt">
     <div class="in">
-        <div class="sh"><span class="tag"><i></i>Media sosial</span><h2>Ikuti kami di <span>media sosial</span></h2><p>Kabar kegiatan dan pengumuman terbaru juga kami bagikan lewat akun resmi berikut.</p></div>
+        <div class="sh"><span class="tag"><i></i>{{ Situs::teks('beranda_sosmed_tag') }}</span><h2>{{ Situs::judul('beranda_sosmed_judul') }}</h2><p>{{ Situs::teks('beranda_sosmed_lead') }}</p></div>
+        @php $visualIg = $visualIg ?? collect(); @endphp
+        @if ($visualIg->isNotEmpty())
+            {{-- Visual IG, diatur di panel: Beranda → Visual IG --}}
+            <div class="vig">
+                @foreach ($visualIg as $v)
+                    @php $gambar = Situs::berkas($v->image); @endphp
+                    <a class="vigc" href="{{ $v->link ?: $gambar }}" target="_blank" rel="noopener" @if ($v->title) title="{{ $v->title }}" @endif>
+                        <img src="{{ $gambar }}" alt="{{ $v->title ?: 'Info visual ' . Situs::teks('sosmed_nama') }}" loading="lazy" decoding="async">
+                        @if ($v->title)<span>{{ $v->title }}</span>@endif
+                    </a>
+                @endforeach
+            </div>
+        @endif
         <div @class(['sosgrid', 'satu' => ! $ig])>
             @if ($ig)
                 <div class="sosig">

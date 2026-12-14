@@ -54,6 +54,7 @@ class WebsiteIdentity extends Model
         'akses',
         'akses_catatan',
         'akses_diperbarui',
+        'teks',
     ];
 
     protected $casts = [
@@ -67,5 +68,6 @@ class WebsiteIdentity extends Model
         'alert_active'          => 'boolean',
         'akses'                 => 'array',
         'akses_diperbarui'      => 'date',
+        'teks'                  => 'array',
     ];
 }

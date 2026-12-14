@@ -9,7 +9,7 @@
             <div class="card">
                 @if (session('terkirim'))
                     <div class="notice ok" role="status">
-                        <b>Pengaduan terkirim.</b> Kode tanda terima Anda: <b>{{ session('terkirim') }}</b>. Simpan kode ini bila perlu menanyakan tindak lanjut ke kantor camat.
+                        <b>Pengaduan terkirim.</b> Kode tanda terima Anda: <b>{{ session('terkirim') }}</b>. Simpan kode ini untuk <a href="{{ route('layanan.pengaduan.status', ['kode' => session('terkirim')]) }}" style="color:inherit;font-weight:700;text-decoration:underline">mengecek status dan tanggapan</a> pengaduan Anda.
                     </div>
                 @endif
                 @if ($errors->any())
@@ -55,13 +55,18 @@
                     <p class="small" style="margin:0">Hanya nama, kampung, nomor kontak, dan isi aduan. Data ini dipakai untuk menindaklanjuti aduan dan tidak ditampilkan ke publik.</p>
                 </div>
                 <div class="card">
+                    <h3>Sudah melapor?</h3>
+                    <p class="small muted" style="margin:0 0 12px">Lihat status dan tanggapan petugas dengan kode tanda terima dan nomor kontak Anda.</p>
+                    <a class="more" href="{{ route('layanan.pengaduan.status') }}">Cek status pengaduan</a>
+                </div>
+                <div class="card">
                     <h3>Kanal lain</h3>
                     <dl class="facts">
                         <div><dt>Telepon</dt><dd>{!! Situs::isi($site->phone, 'Nomor telepon') !!}</dd></div>
                         <div><dt>WhatsApp</dt><dd>{!! Situs::isi($site->whatsapp, 'Nomor WhatsApp') !!}</dd></div>
                         <div><dt>Email</dt><dd>{!! Situs::isi($site->email, 'Email resmi') !!}</dd></div>
                     </dl>
-                    <a class="more" style="margin-top:14px" href="https://www.lapor.go.id/" target="_blank" rel="noopener">Lapor lewat SP4N-LAPOR</a>
+                    <a class="more" style="margin-top:14px" href="{{ Situs::teks('lapor_url') }}" target="_blank" rel="noopener">{{ Situs::teks('lapor_label') }}</a>
                 </div>
             </aside>
         </div>

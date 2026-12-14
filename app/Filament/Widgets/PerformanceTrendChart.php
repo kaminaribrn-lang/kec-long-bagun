@@ -20,18 +20,13 @@ class PerformanceTrendChart extends ChartWidget
 
     protected function getFilters(): ?array
     {
-        $years = Post::selectRaw('YEAR(created_at) as year')
-            ->distinct()
-            ->orderByDesc('year')
-            ->pluck('year', 'year')
-            ->toArray();
-
+        // Rentang tahun dari post paling awal sampai tahun ini; tanpa YEAR() supaya jalan di MySQL maupun SQLite.
         $currentYear = now()->year;
-        if (!isset($years[$currentYear])) {
-            $years[$currentYear] = $currentYear;
-        }
+        $awal = Post::min('created_at');
+        $firstYear = $awal ? min(\Illuminate\Support\Carbon::parse($awal)->year, $currentYear) : $currentYear;
+        $years = range($currentYear, $firstYear);
 
-        return $years;
+        return array_combine($years, $years);
     }
 
     protected function getData(): array

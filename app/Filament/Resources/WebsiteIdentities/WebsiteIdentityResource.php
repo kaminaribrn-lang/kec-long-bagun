@@ -72,4 +72,10 @@ class WebsiteIdentityResource extends Resource
             'edit' => EditWebsiteIdentity::route('/{record}/edit'),
         ];
     }
+
+    /** Identitas website hanya satu; tombol Tambah hanya muncul selama belum ada. */
+    public static function canCreate(): bool
+    {
+        return parent::canCreate() && WebsiteIdentity::count() === 0;
+    }
 }

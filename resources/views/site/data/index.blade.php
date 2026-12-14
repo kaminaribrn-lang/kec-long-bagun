@@ -25,6 +25,6 @@
                 </a>
             @endforeach
         </div>
-        <p class="src" style="margin-top:24px">Publikasi rujukan: <a href="https://mahulukab.bps.go.id/" target="_blank" rel="noopener">BPS Kabupaten Mahakam Ulu</a>.</p>
+        <p class="src" style="margin-top:24px">Publikasi rujukan: <a href="{{ Situs::teks('data_rujukan_url') }}" target="_blank" rel="noopener">{{ Situs::teks('data_rujukan_label') }}</a>.</p>
     </div></div>
 @endsection

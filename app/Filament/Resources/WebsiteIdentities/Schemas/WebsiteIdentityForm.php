@@ -37,13 +37,14 @@ class WebsiteIdentityForm
                             ->columnSpanFull(),
 
                         TextInput::make('welcome_title')
-                            ->label(__('Judul Sambutan'))
-                            ->placeholder(__('Contoh: Selamat Datang di Web Portal'))
+                            ->label(__('Judul besar beranda'))
+                            ->placeholder('Kecamatan Long Bagun')
+                            ->helperText(__('Kata pertama tampil di baris pertama, sisanya di baris kedua dengan warna aksen. Pakai tanda | untuk menentukan sendiri titik pisahnya. Bila kosong: "Kecamatan Long Bagun".'))
                             ->columnSpanFull(),
 
                         Textarea::make('welcome_subtitle')
-                            ->label(__('Subjudul/Tagline'))
-                            ->placeholder(__('Contoh: BIRO PENGADAAN BARANG DAN JASA'))
+                            ->label(__('Kalimat pengantar beranda'))
+                            ->placeholder(__('Syarat layanan, data sebelas kampung, berita, dan dokumen publik Kantor Camat Long Bagun dalam satu tempat.'))
                             ->rows(2)
                             ->columnSpanFull(),
                     ])
@@ -60,16 +61,7 @@ class WebsiteIdentityForm
                             ->directory('identity')
                             ->visibility('public')
                             ->preserveFilenames()
-                            ->helperText(__('Logo daerah/kabupaten yang tampil di kiri header.')),
-
-                        FileUpload::make('logo_secondary')
-                            ->label(__('Logo Kedua (Inspektorat)'))
-                            ->image()
-                            ->disk('public')
-                            ->directory('identity')
-                            ->visibility('public')
-                            ->preserveFilenames()
-                            ->helperText(__('Logo inspektorat yang tampil di sebelah logo utama.')),
+                            ->helperText(__('Lambang yang tampil di header dan footer.')),
 
                         FileUpload::make('favicon')
                             ->label(__('Favicon'))
@@ -90,10 +82,6 @@ class WebsiteIdentityForm
 
                         TextInput::make('phone')
                             ->tel(),
-
-                        TextInput::make('header_contact_text')
-                            ->label(__('Teks Kontak'))
-                            ->placeholder(__('Ada Pertanyaan? Hubungi kami')),
 
                         TextInput::make('whatsapp')
                             ->label(__('Nomor WhatsApp'))
@@ -140,6 +128,12 @@ class WebsiteIdentityForm
                                     ->label(__('URL / Link Profil'))
                                     ->url()
                                     ->required(),
+                                TextInput::make('nama')
+                                    ->label(__('Nama akun (opsional)'))
+                                    ->placeholder(__('Bila kosong: nama akun di tab Teks Halaman')),
+                                TextInput::make('keterangan')
+                                    ->label(__('Keterangan singkat (opsional)'))
+                                    ->placeholder(__('Contoh: Foto dan info kegiatan')),
                             ])
                             ->columns(2)
                             ->reorderable()
@@ -150,60 +144,18 @@ class WebsiteIdentityForm
                     ->columnSpanFull(),
 
                             ]),
-                        \Filament\Schemas\Components\Tabs\Tab::make('Profil & Footer')
-                            ->icon('heroicon-m-users')
+                        \Filament\Schemas\Components\Tabs\Tab::make('Footer')
+                            ->icon('heroicon-m-bars-3-bottom-left')
                             ->schema([
-                                // ── Foto Pejabat ──────────────────────────────────────────────
-                Section::make(__('Foto Pejabat (Tim Pimpinan)'))
-                    ->schema([
-                        Repeater::make('leaders')
-                            ->label(false)
-                            ->schema([
-                                FileUpload::make('photo')
-                                    ->label(__('Foto'))
-                                    ->image()
-                                    ->disk('public')
-                                    ->directory('identity/leaders')
-                                    ->visibility('public')
-                                    ->preserveFilenames()
-                                    ->imageEditor()
-                                    ->imageEditorAspectRatios([
-                                        '1:1',
-                                        '4:5',
-                                    ])
-                                    ->maxSize(2048),
-
-                                TextInput::make('name')
-                                    ->label(__('Nama Pimpinan'))
-                                    ->placeholder('Contoh: Margono, S.T., M.Si')
-                                    ->columnSpanFull(),
-
-                                TextInput::make('position')
-                                    ->label(__('Jabatan'))
-                                    ->placeholder('Contoh: Inspektur Kabupaten Mahakam Ulu')
-                                    ->columnSpanFull(),
-                            ])
-                            ->columns(1)
-                            ->defaultItems(0)
-                            ->maxItems(10)
-                            ->reorderable()
-                            ->collapsible()
-                            ->itemLabel(fn (array $state): ?string => $state['name'] ?? null)
-                            ->addActionLabel(__('Tambah pimpinan'))
-                            ->columnSpanFull(),
-                    ])
-                    ->description(__('Opsional. Boleh dikosongkan.'))
-                    ->columnSpanFull(),
-
                 // ── Link-Link Footer ──────────────────────────────────────────
                 Section::make(__('Link-Link Footer'))
                     ->description(__('Kelola link yang ditampilkan di bagian footer website'))
                     ->schema([
-                        Grid::make(3)
+                        Grid::make(2)
                             ->schema([
                                 // Kolom 1: Link Terkait
                                 Repeater::make('footer_links_related')
-                                    ->label(__('Link Terkait'))
+                                    ->label(__('Kolom "Tautan instansi"'))
                                     ->schema([
                                         TextInput::make('label')
                                             ->label(__('Nama Link'))
@@ -221,45 +173,25 @@ class WebsiteIdentityForm
                                     ->itemLabel(fn (array $state): ?string => $state['label'] ?? null)
                                     ->addActionLabel(__('+ Tambah Link Terkait')),
 
-                                // Kolom 2: Inspektorat Kota
-                                Repeater::make('footer_links_city')
-                                    ->label(__('Inspektorat Kota'))
+                                // Kolom 2: Jelajahi
+                                Repeater::make('teks.footer_jelajahi')
+                                    ->label(__('Kolom "Jelajahi"'))
+                                    ->helperText(__('Bila kosong, dipakai: Profil kecamatan, Sebelas kampung, Layanan, Data wilayah, Kontak.'))
                                     ->schema([
                                         TextInput::make('label')
-                                            ->label(__('Nama Kota'))
-                                            ->placeholder(__('Contoh: Balikpapan'))
+                                            ->label(__('Nama Link'))
                                             ->required(),
                                         TextInput::make('url')
-                                            ->label(__('URL'))
-                                            ->url()
-                                            ->placeholder('https://')
+                                            ->label(__('Alamat'))
+                                            ->placeholder('/kampung atau https://...')
                                             ->required(),
                                     ])
                                     ->columns(1)
+                                    ->defaultItems(0)
                                     ->reorderable()
                                     ->collapsible()
                                     ->itemLabel(fn (array $state): ?string => $state['label'] ?? null)
-                                    ->addActionLabel(__('+ Tambah Inspektorat Kota')),
-
-                                // Kolom 3: Inspektorat Kabupaten
-                                Repeater::make('footer_links_regency')
-                                    ->label(__('Inspektorat Kabupaten'))
-                                    ->schema([
-                                        TextInput::make('label')
-                                            ->label(__('Nama Kabupaten'))
-                                            ->placeholder(__('Contoh: Kutai Barat'))
-                                            ->required(),
-                                        TextInput::make('url')
-                                            ->label(__('URL'))
-                                            ->url()
-                                            ->placeholder('https://')
-                                            ->required(),
-                                    ])
-                                    ->columns(1)
-                                    ->reorderable()
-                                    ->collapsible()
-                                    ->itemLabel(fn (array $state): ?string => $state['label'] ?? null)
-                                    ->addActionLabel(__('+ Tambah Inspektorat Kab')),
+                                    ->addActionLabel(__('+ Tambah Link')),
                             ]),
                     ])
                     ->columnSpanFull(),
@@ -294,7 +226,7 @@ class WebsiteIdentityForm
                                             ->maxSize(4096)
                                             ->helperText(__('Foto lebar Sungai Mahakam atau Batu Dinding. Bila kosong, dipakai foto bawaan.')),
                                         TextInput::make('hero_image_kredit')->label(__('Kredit foto latar'))
-                                            ->helperText(__('Nama pemotret atau pemilik foto. Bila kosong, tampil [KREDIT FOTO].')),
+                                            ->helperText(__('Nama pemotret atau pemilik foto. Tampil di pojok bawah gambar utama; kosongkan untuk menyembunyikan.')),
                                     ]),
 
                                 Section::make(__('Geografi dan batas wilayah'))
@@ -320,6 +252,62 @@ class WebsiteIdentityForm
                                         \Filament\Forms\Components\DatePicker::make('akses_diperbarui')->label(__('Tanggal pembaruan terakhir'))->native(false)->displayFormat('d/m/Y'),
                                     ])->collapsible(),
                             ]),
+                        \Filament\Schemas\Components\Tabs\Tab::make('Teks Halaman')
+                            ->icon('heroicon-m-pencil-square')
+                            ->schema([
+                                Section::make(__('Nama dan kode wilayah'))
+                                    ->description(__('Dipakai di header, footer, halaman Kontak, Geografi, popup WhatsApp, dan data untuk mesin pencari. Kosongkan untuk memakai teks bawaan (yang tampil abu-abu).'))
+                                    ->schema([
+                                        TextInput::make('teks.nama_kantor')->label(__('Nama kantor'))->placeholder(\App\Support\Situs::TEKS_BAWAAN['nama_kantor']),
+                                        TextInput::make('teks.nama_kabupaten')->label(__('Nama kabupaten (di bawah nama situs)'))->placeholder(\App\Support\Situs::TEKS_BAWAAN['nama_kabupaten']),
+                                        TextInput::make('teks.kota')->label(__('Kota / ibu kota kecamatan'))->placeholder(\App\Support\Situs::TEKS_BAWAAN['kota']),
+                                        TextInput::make('teks.provinsi')->label(__('Provinsi'))->placeholder(\App\Support\Situs::TEKS_BAWAAN['provinsi']),
+                                        TextInput::make('teks.kode_pos')->label(__('Kode pos'))->placeholder(\App\Support\Situs::TEKS_BAWAAN['kode_pos']),
+                                        TextInput::make('teks.kode_wilayah')->label(__('Kode wilayah kecamatan'))->placeholder(\App\Support\Situs::TEKS_BAWAAN['kode_wilayah']),
+                                        TextInput::make('teks.zona_waktu')->label(__('Zona waktu'))->placeholder(\App\Support\Situs::TEKS_BAWAAN['zona_waktu']),
+                                        TextInput::make('teks.alamat_singkat')->label(__('Alamat singkat di footer'))->placeholder(\App\Support\Situs::TEKS_BAWAAN['alamat_singkat'])->columnSpanFull(),
+                                    ])->columns(2),
+
+                                Section::make(__('Beranda'))
+                                    ->schema([
+                                        TextInput::make('teks.hero_label')->label(__('Label kecil di atas judul'))->placeholder(\App\Support\Situs::TEKS_BAWAAN['hero_label']),
+                                        TextInput::make('teks.hero_sumber_data')->label(__('Keterangan sumber angka kunci'))->placeholder(\App\Support\Situs::TEKS_BAWAAN['hero_sumber_data']),
+                                        TextInput::make('teks.sosmed_nama')->label(__('Nama akun media sosial'))->placeholder(\App\Support\Situs::TEKS_BAWAAN['sosmed_nama'])->helperText(__('Dipakai di daftar akun media sosial bila nama per akun tidak diisi.')),
+                                    ])->columns(2),
+
+                                Section::make(__('Judul bagian beranda'))
+                                    ->description(__('Kosongkan untuk memakai teks bawaan (tampil samar di kolom). Pada judul, tanda | memisahkan bagian yang diberi warna aksen, mis. "Berita dan|pengumuman". Pada judul Kampung, {jumlah} diganti jumlah kampung.'))
+                                    ->schema(collect(\App\Support\Situs::TEKS_BERANDA_LABEL)->map(
+                                        fn (string $label, string $kunci) => (str_ends_with($kunci, '_lead') || str_ends_with($kunci, '_teks') || str_ends_with($kunci, '_sumber')
+                                            ? TextInput::make("teks.{$kunci}")->columnSpanFull()
+                                            : TextInput::make("teks.{$kunci}"))
+                                            ->label($label)
+                                            ->placeholder(\App\Support\Situs::TEKS_BAWAAN[$kunci])
+                                            ->maxLength(255)
+                                    )->values()->all())
+                                    ->columns(2)
+                                    ->collapsible(),
+
+                                Section::make(__('Popup WhatsApp'))
+                                    ->description(__('Tombol WhatsApp di pojok kanan bawah semua halaman. Nomornya diatur di tab Identitas & Kontak.'))
+                                    ->schema([
+                                        TextInput::make('teks.wa_label')->label(__('Keterangan di bawah nama kantor'))->placeholder(\App\Support\Situs::TEKS_BAWAAN['wa_label']),
+                                        Textarea::make('teks.wa_sapaan')->label(__('Kalimat sapaan'))->placeholder(\App\Support\Situs::TEKS_BAWAAN['wa_sapaan'])->rows(2)->columnSpanFull(),
+                                        TextInput::make('teks.wa_pesan_awal')->label(__('Pesan awal yang terisi di WhatsApp'))->placeholder(\App\Support\Situs::TEKS_BAWAAN['wa_pesan_awal'])->columnSpanFull(),
+                                    ])->columns(2),
+
+                                Section::make(__('Tautan luar'))
+                                    ->schema([
+                                        TextInput::make('teks.lapor_label')->label(__('Teks tautan pengaduan nasional'))->placeholder(\App\Support\Situs::TEKS_BAWAAN['lapor_label']),
+                                        TextInput::make('teks.lapor_url')->label(__('Alamat pengaduan nasional'))->placeholder(\App\Support\Situs::TEKS_BAWAAN['lapor_url'])->url()->helperText(__('Tampil di halaman Pengaduan warga.')),
+                                        TextInput::make('teks.data_rujukan_label')->label(__('Nama publikasi rujukan data'))->placeholder(\App\Support\Situs::TEKS_BAWAAN['data_rujukan_label']),
+                                        TextInput::make('teks.data_rujukan_url')->label(__('Alamat publikasi rujukan data'))->placeholder(\App\Support\Situs::TEKS_BAWAAN['data_rujukan_url'])->url()->helperText(__('Tampil di bawah halaman Data.')),
+                                    ])->columns(2),
+
+                                Section::make(__('Judul dan pengantar halaman'))
+                                    ->description(__('Judul, pengantar, dan deskripsi SEO halaman Kampung, Layanan, Berita, Pengumuman, Agenda, Galeri, Data, Wisata, PPID, dan Kontak diatur lewat Website → Halaman: buat halaman dengan templat modulnya, lalu hubungkan ke menu yang alamatnya sama (mis. /kampung).'))
+                                    ->schema([]),
+                            ]),
                         \Filament\Schemas\Components\Tabs\Tab::make('Integrasi & SEO')
                             ->icon('heroicon-m-globe-alt')
                             ->schema([
@@ -329,16 +317,9 @@ class WebsiteIdentityForm
                     ->schema([
                         Toggle::make('gpr_widget_status')
                             ->label(__('Aktifkan Widget GPR Kominfo'))
-                            ->helperText(__('Aktifkan untuk menampilkan widget berita GPR di halaman utama.'))
+                            ->helperText(__('Menampilkan widget berita GPR Komdigi di bawah daftar pengumuman beranda.'))
                             ->default(false),
 
-                        TextInput::make('gpr_widget_rss_url')
-                            ->label(__('URL RSS Widget'))
-                            ->url()
-                            ->placeholder('https://widget.kominfo.go.id/data/latest/gpr.xml')
-                            ->default('https://widget.kominfo.go.id/data/latest/gpr.xml')
-                            ->helperText(__('URL sumber data RSS untuk widget GPR Kominfo.'))
-                            ->columnSpanFull(),
                     ])
                     ->columns(2)
                     ->columnSpanFull(),
@@ -386,6 +367,7 @@ class WebsiteIdentityForm
                         TextInput::make('seo.google_analytics_id')
                             ->label(__('Google Analytics ID'))
                             ->placeholder(__('Contoh: G-XXXXXXXXXX'))
+                            ->helperText(__('Bila kosong, dipakai GOOGLE_ANALYTICS_ID dari berkas .env server.'))
                             ->columnSpanFull(),
                     ])
                     ->columns(1)

@@ -19,24 +19,22 @@ class FileSharingForm
             ->components([
                 Grid::make(1)
                     ->schema([
+                        // Pilihan boolean: kunci false/true pada options() berubah menjadi 0/"" sehingga
+                        // data lama terbaca kosong dan gagal validasi saat disimpan ulang.
                         ToggleButtons::make('is_folder')
                             ->label(__('Tipe Item'))
-                            ->options([
-                                false => __('File'),
-                                true => __('Folder'),
-                            ])
+                            ->boolean(trueLabel: __('Folder'), falseLabel: __('File'))
                             ->icons([
-                                false => 'heroicon-o-document',
-                                true => 'heroicon-o-folder',
+                                0 => 'heroicon-o-document',
+                                1 => 'heroicon-o-folder',
                             ])
                             ->colors([
-                                false => 'info',
-                                true => 'warning',
+                                0 => 'info',
+                                1 => 'warning',
                             ])
                             ->default(false)
                             ->inline()
-                            ->live()
-                            ->required(),
+                            ->live(),
 
                         TextInput::make('title')
                             ->label(fn ($get) => $get('is_folder') ? __('Nama Folder') : __('Nama File'))
@@ -54,8 +52,10 @@ class FileSharingForm
                             ->label(__('Upload File'))
                             ->required(fn ($get) => ! $get('is_folder'))
                             ->hidden(fn ($get) => $get('is_folder'))
+                            // Berkas berbagi disimpan privat; dibuka lewat rute file-sharing.view/download yang memeriksa akses.
+                            ->disk('local')
                             ->directory('shared-files')
-                            ->visibility('public')
+                            ->visibility('private')
                             ->preserveFilenames()
                             ->live()
                             ->afterStateUpdated(function ($state, callable $set) {
@@ -64,7 +64,7 @@ class FileSharingForm
                                     $set('type', strtoupper($extension));
 
                                     try {
-                                        $size = \Storage::disk('public')->size($state);
+                                        $size = \Storage::disk('local')->size($state);
                                         $set('size', static::formatBytes($size));
                                     } catch (\Exception $e) {
                                         // Ignore
@@ -77,7 +77,7 @@ class FileSharingForm
                             ->rows(3),
 
                         // === SHARING SECTION ===
-                        \Filament\Forms\Components\Section::make(__('Pengaturan Berbagi'))
+                        \Filament\Schemas\Components\Section::make(__('Pengaturan Berbagi'))
                             ->description(__('Atur siapa yang dapat mengakses file/folder ini'))
                             ->schema([
                                 Select::make('access_level')
@@ -99,10 +99,11 @@ class FileSharingForm
                                     ->label(__('Link Berbagi'))
                                     ->disabled()
                                     ->visible(fn ($get) => $get('access_level') === 'public')
-                                    ->default(fn ($record) => $record ? url('/dokumen/share/' . $record->share_token) : null)
+                                    ->formatStateUsing(fn ($record) => $record?->share_code ? route('file-sharing.view', $record->share_code) : null)
+                                    ->dehydrated(false)
                                     ->helperText(__('Link ini dapat dibagikan kepada siapa saja'))
                                     ->suffixAction(
-                                        \Filament\Forms\Components\Actions\Action::make('copy_link')
+                                        \Filament\Actions\Action::make('copy_link')
                                             ->icon('heroicon-o-clipboard-document')
                                             ->action(function ($record) {
                                                 // JavaScript will handle the copy

@@ -20,6 +20,7 @@ class MenuForm
                 // Field Logo
                 \Filament\Forms\Components\FileUpload::make('logo')
                     ->label(__('Logo Menu'))
+                    ->disk('public')
                     ->image()
                     ->imagePreviewHeight('150')
                     ->imageEditor()

@@ -13,7 +13,10 @@ return new class extends Migration
      */
     public function up(): void
     {
-        DB::statement('ALTER TABLE posts MODIFY tags TEXT NULL');
+        // Khusus MySQL; SQLite (database tes) tidak membatasi panjang kolom, jadi cukup dilewati.
+        if (DB::getDriverName() === 'mysql') {
+            DB::statement('ALTER TABLE posts MODIFY tags TEXT NULL');
+        }
 
         $now = now();
 
@@ -44,7 +47,9 @@ return new class extends Migration
     public function down(): void
     {
         // Konsolidasi kategori & normalisasi tags tidak dapat dibatalkan (data lama sudah hilang).
-        DB::statement('ALTER TABLE posts MODIFY tags VARCHAR(255) NULL');
+        if (DB::getDriverName() === 'mysql') {
+            DB::statement('ALTER TABLE posts MODIFY tags VARCHAR(255) NULL');
+        }
     }
 
     private function findOrCreateCategory(string $name, string $slug, $now): int

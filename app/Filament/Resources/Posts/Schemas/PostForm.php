@@ -149,6 +149,7 @@ class PostForm
                                 \Filament\Forms\Components\FileUpload::make('seo.meta_image')
                                     ->label(__('Meta Share Image (Opsional)'))
                                     ->image()
+                                    ->disk('public') // situs membaca gambar dari disk public (Situs::berkas)
                                     ->directory('posts/seo')
                                     ->visibility('public')
                                     ->hintIcon('heroicon-m-information-circle', tooltip: __('Biarkan kosong untuk menggunakan thumbnail utama.')),

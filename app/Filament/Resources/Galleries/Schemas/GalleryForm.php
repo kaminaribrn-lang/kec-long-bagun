@@ -27,6 +27,7 @@ class GalleryForm
                 
                 FileUpload::make('image')
                     ->label(__('Gambar'))
+                    ->disk('public') // situs membaca foto galeri dari disk public (Situs::berkas)
                     ->image()
                     ->imageEditor()
                     ->imageEditorAspectRatios([
